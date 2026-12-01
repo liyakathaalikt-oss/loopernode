@@ -19,7 +19,7 @@ export const teamMembers = [
     name: "Sophia Williams",
     role: "VP of Engineering",
     bio: "Sophia specializes in ML infrastructure and data pipelines. With previous leadership roles at Scale AI and autonomous driving startups, she ensures Loopernode's technical delivery is flawless and infinitely scalable.",
-    image: "",
+    image: "/images/team/sophia-williams.jpg",
     linkedinUrl: "https://linkedin.com",
     twitter: "https://twitter.com"
   },
