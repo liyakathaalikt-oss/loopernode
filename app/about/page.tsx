@@ -35,6 +35,8 @@ import { CTABanner } from '@/components/sections/cta-banner';
 import { FadeUp, StaggerContainer, StaggerItem, FadeIn } from '@/components/animations/motion-wrapper';
 
 import { teamMembers as hardcodedTeam } from '@/content/team';
+import { getGlobalContent } from '@/app/actions/content';
+import { mergeAboutContent } from '@/lib/about-content';
 
 import prisma from '@/lib/prisma';
 
@@ -70,17 +72,40 @@ const parseImageUrl = (url: string) => {
 };
 
 export default async function AboutPage() {
-  const dbTeamMembers = await prisma.teamMember.findMany({
-    orderBy: { order: 'asc' }
-  });
+  let dbTeamMembers: any[] = [];
+  try {
+    dbTeamMembers = await prisma.teamMember.findMany({
+      orderBy: { order: 'asc' }
+    });
+  } catch (error) {
+    console.error('Failed to load team members:', error);
+  }
 
   const teamMembers = dbTeamMembers.length > 0 ? dbTeamMembers : hardcodedTeam;
-  const milestones = [
-    { year: '2014', title: 'The Beginning', description: 'Founded by AI researchers determined to solve the industry-wide bottleneck of low-fidelity training data.' },
-    { year: '2016', title: 'First Enterprise Client', description: 'Partnered with our first Fortune 150 client, scaling our operations to 100 specialized data experts.' },
-    { year: '2023', title: '100M Datasets Milestone', description: 'Crossed the threshold of delivering 100 million meticulously verified ground-truth data points globally.' },
-    { year: '2024', title: 'Generative AI Integration', description: 'Engineered proprietary RLHF pipelines to safely align and fine-tune next-generation Large Language Models.' },
-    { year: '2025', title: 'The Future', description: 'Aggressively expanding our multimodal capabilities to power the incoming wave of embodied AI and robotics.' }
+  const aboutRaw = await getGlobalContent('about');
+  const about = mergeAboutContent(aboutRaw);
+
+  const storyParagraphs = about.storyContent
+    .split(/\r?\n\s*\r?\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const storyImageSrc = parseImageUrl(about.storyImage) || '/images/about-team-latest.png';
+  const stripOuterQuotes = (text: string) => text.trim().replace(/^["“]+|["”]+$/g, '');
+
+  const valueIcons = [Lightbulb, ShieldCheck, Star, Users, Lock, Zap];
+  const workforceIcons = [Users, Globe2, Languages];
+  const whyChooseIcons = [ShieldCheck, CheckCircle, Building2, TrendingUp];
+  const cultureStyles = [
+    { Icon: BrainCircuit, gradient: 'from-indigo-900/40', iconColor: 'text-indigo-400' },
+    { Icon: Users, gradient: 'from-cyan-900/40', iconColor: 'text-cyan-400' },
+    { Icon: Heart, gradient: 'from-violet-900/40', iconColor: 'text-violet-400' },
+  ];
+  const trustStyles = [
+    { Icon: Lock, bg: 'bg-indigo-500/20 text-indigo-400' },
+    { Icon: TrendingUp, bg: 'bg-cyan-500/20 text-cyan-400' },
+    { Icon: Globe2, bg: 'bg-violet-500/20 text-violet-400' },
+    { Icon: HeadphonesIcon, bg: 'bg-indigo-500/20 text-indigo-400' },
   ];
 
   return (
@@ -112,11 +137,11 @@ export default async function AboutPage() {
       <section className="pb-10 border-b border-white/5 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-[120px] -z-10 translate-x-1/3 -translate-y-1/3" />
         <Hero
-          headline="Building the Foundation of"
-          highlightedText="Ethical AI"
-          description="We unite world-class data specialists, engineers, and researchers to construct the critical data infrastructure that powers the next generation of safe, reliable, and equitable AI systems."
-          primaryCTA={{ label: 'Join Our Team', href: '/careers' }}
-          secondaryCTA={{ label: 'Contact Us', href: '/contact' }}
+          headline={about.heroHeadline}
+          highlightedText={about.heroHighlightedText}
+          description={about.heroDescription}
+          primaryCTA={{ label: about.heroPrimaryCtaLabel, href: about.heroPrimaryCtaHref }}
+          secondaryCTA={{ label: about.heroSecondaryCtaLabel, href: about.heroSecondaryCtaHref }}
         />
       </section>
 
@@ -128,7 +153,7 @@ export default async function AboutPage() {
               {/* Team Image */}
               <div className="absolute inset-0 w-full h-full bg-slate-900">
                 <Image
-                  src="/images/about-team-latest.png"
+                  src={storyImageSrc}
                   alt="Loopernode Founding Team"
                   fill
                   className="object-cover object-center"
@@ -140,17 +165,14 @@ export default async function AboutPage() {
           </FadeUp>
           <FadeUp delay={0.2}>
             <SectionTitle
-              title="From a Small Lab to Global"
-              highlightedWord="Impact"
+              title={about.storyTitle}
+              highlightedWord={about.storyHighlightedWord}
               align="left"
             />
             <div className="mt-8 space-y-6 text-slate-300 text-lg leading-relaxed max-w-2xl">
-              <p>
-                Founded in 2014, Loopernode emerged from a critical realization within a small university research lab: the true bottleneck in modern machine learning wasn't a lack of computing power or sophisticated algorithms, but the severe scarcity of high-fidelity, ethically sourced training data.
-              </p>
-              <p>
-                Today, we operate as a global enterprise partnering with the world's most ambitious AI laboratories and Fortune 150 companies. By converging an elite global workforce with proprietary, bank-grade secure annotation platforms, we provide the foundational intelligence layer required to build safe and scalable AI models.
-              </p>
+              {storyParagraphs.map((paragraph, idx) => (
+                <p key={idx}>{paragraph}</p>
+              ))}
             </div>
           </FadeUp>
         </div>
@@ -169,9 +191,9 @@ export default async function AboutPage() {
                 <div className="w-14 h-14 rounded-xl bg-indigo-500/20 flex items-center justify-center mb-8 border border-indigo-500/30">
                   <Target className="w-7 h-7 text-indigo-400" />
                 </div>
-                <h3 className="text-3xl font-bold text-white tracking-tight leading-tight mb-6">Our Mission</h3>
+                <h3 className="text-3xl font-bold text-white tracking-tight leading-tight mb-6">{about.missionTitle}</h3>
                 <p className="text-xl text-slate-300 leading-relaxed font-light">
-                  "To engineer the world's most accurate and ethically sourced ground truth, accelerating the deployment of safe, robust, and transformative artificial intelligence across every major industry."
+                  "{stripOuterQuotes(about.missionDescription)}"
                 </p>
               </div>
             </div>
@@ -185,9 +207,9 @@ export default async function AboutPage() {
                 <div className="w-14 h-14 rounded-xl bg-cyan-500/20 flex items-center justify-center mb-8 border border-cyan-500/30">
                   <Eye className="w-7 h-7 text-cyan-400" />
                 </div>
-                <h3 className="text-3xl font-bold text-white tracking-tight leading-tight mb-6">Our Vision</h3>
+                <h3 className="text-3xl font-bold text-white tracking-tight leading-tight mb-6">{about.visionTitle}</h3>
                 <p className="text-xl text-slate-300 leading-relaxed font-light">
-                  "A future where AI systems operate seamlessly and equitably, grounded in training data that authentically captures the full diversity, nuance, and complexity of human experience."
+                  "{stripOuterQuotes(about.visionDescription)}"
                 </p>
               </div>
             </div>
@@ -199,33 +221,26 @@ export default async function AboutPage() {
       <section className="py-20 md:py-28 container mx-auto px-4 border-b border-white/5 bg-slate-900/20">
         <FadeUp>
           <SectionTitle
-            title="Our Core AI Data"
-            highlightedWord="Expertise"
+            title={about.expertiseTitle}
+            highlightedWord={about.expertiseHighlightedWord}
             align="center"
           />
           <p className="text-center text-slate-400 max-w-3xl mx-auto mt-6 text-lg leading-relaxed">
-            As a premier provider of <strong>AI data services</strong>, Loopernode bridges the gap between raw information and intelligent systems. We specialize in comprehensive <strong>data processing</strong> and <strong>human-in-the-loop AI</strong> workflows designed for scale, security, and precision.
+            {about.expertiseIntro}
           </p>
         </FadeUp>
 
         <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-16 max-w-5xl mx-auto">
-          <StaggerItem>
-            <div className="p-8 rounded-2xl bg-white/5 border border-white/10 hover:border-indigo-500/50 transition-colors h-full">
-              <h3 className="text-xl font-bold text-white mb-4">Precision Data Annotation Services</h3>
-              <p className="text-slate-300 leading-relaxed">
-                High-quality <strong>AI training data</strong> is the bedrock of machine learning. Our expert teams deliver pixel-perfect <strong>data annotation</strong> and <strong>data labeling</strong> across modalities. From bounding boxes for <strong>computer vision data</strong> to complex semantic segmentation and LiDAR point cloud tagging, we ensure your models learn from the most accurate ground truth available.
-              </p>
-            </div>
-          </StaggerItem>
-
-          <StaggerItem>
-            <div className="p-8 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 transition-colors h-full">
-              <h3 className="text-xl font-bold text-white mb-4">NLP & LLM Data Solutions</h3>
-              <p className="text-slate-300 leading-relaxed">
-                Powering the next generation of generative AI requires nuanced language understanding. Our <strong>NLP data services</strong> encompass text classification, named entity recognition (NER), sentiment analysis, and RLHF (Reinforcement Learning from Human Feedback). We process complex <strong>machine learning data</strong> to help foundation models understand context, tone, and intent globally.
-              </p>
-            </div>
-          </StaggerItem>
+          {about.expertiseCards.map((card, idx) => (
+            <StaggerItem key={idx}>
+              <div className={`p-8 rounded-2xl bg-white/5 border border-white/10 ${idx % 2 === 0 ? 'hover:border-indigo-500/50' : 'hover:border-cyan-500/50'} transition-colors h-full`}>
+                <h3 className="text-xl font-bold text-white mb-4">{card.title}</h3>
+                <p className="text-slate-300 leading-relaxed">
+                  {card.description}
+                </p>
+              </div>
+            </StaggerItem>
+          ))}
         </StaggerContainer>
 
         <FadeUp delay={0.4}>
@@ -245,18 +260,23 @@ export default async function AboutPage() {
       <section className="py-20 md:py-28 container mx-auto px-4 border-b border-white/5">
         <FadeUp>
           <SectionTitle
-            title="The Values That"
-            highlightedWord="Drive Us"
+            title={about.valuesTitle}
+            highlightedWord={about.valuesHighlightedWord}
             align="center"
           />
         </FadeUp>
         <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-16">
-          <FeatureCard icon={<Lightbulb className="w-6 h-6 text-indigo-400" />} title="Innovation" description="We constantly push the boundaries of data processing, developing new methodologies to tackle the most complex ML challenges." />
-          <FeatureCard icon={<ShieldCheck className="w-6 h-6 text-indigo-400" />} title="Integrity" description="Ethical data sourcing and strict privacy controls are non-negotiable. We build AI foundation models the right way." />
-          <FeatureCard icon={<Star className="w-6 h-6 text-indigo-400" />} title="Excellence" description="We pursue 99.9% accuracy as a baseline, not a goal. Quality is embedded in every step of our workflow." />
-          <FeatureCard icon={<Users className="w-6 h-6 text-indigo-400" />} title="Collaboration" description="We operate as an extension of your team, fostering transparent communication and tight feedback loops." />
-          <FeatureCard icon={<Lock className="w-6 h-6 text-indigo-400" />} title="Security" description="We protect your proprietary data with military-grade encryption, secure facilities, and stringent access controls." />
-          <FeatureCard icon={<Zap className="w-6 h-6 text-indigo-400" />} title="Impact" description="We measure our success by the positive societal impact and technological advancements achieved by our clients' models." />
+          {about.values.map((val, idx) => {
+            const Icon = valueIcons[idx % valueIcons.length];
+            return (
+              <FeatureCard
+                key={idx}
+                icon={<Icon className="w-6 h-6 text-indigo-400" />}
+                title={val.title}
+                description={val.description}
+              />
+            );
+          })}
         </StaggerContainer>
       </section>
 
@@ -264,12 +284,12 @@ export default async function AboutPage() {
       <section className="py-20 md:py-28 container mx-auto px-4 border-b border-white/5 bg-slate-900/30">
         <FadeUp>
           <SectionTitle
-            title="Meet the"
-            highlightedWord="Experts"
+            title={about.teamTitle}
+            highlightedWord={about.teamHighlightedWord}
             align="center"
           />
           <p className="text-center text-slate-400 max-w-2xl mx-auto mt-4 text-lg">
-            Guided by industry veterans with deep expertise in machine learning, data science, and enterprise operations.
+            {about.teamDescription}
           </p>
         </FadeUp>
         <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-16">
@@ -320,35 +340,23 @@ export default async function AboutPage() {
         <div className="container mx-auto px-4 relative z-10">
           <FadeUp>
             <div className="text-center max-w-3xl mx-auto mb-16">
-              <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight mb-6">A Truly Global Workforce</h2>
+              <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight mb-6">{about.workforceTitle}</h2>
               <p className="text-xl text-slate-300 font-light">
-                Our diversity is our strength. We employ subject matter experts across the globe to ensure cultural nuance and linguistic accuracy in every dataset.
+                {about.workforceDescription}
               </p>
             </div>
           </FadeUp>
           <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <StaggerItem className="text-center">
-              <Users className="w-10 h-10 mx-auto text-cyan-400 mb-4" />
-              <div className="text-4xl font-bold text-white mb-2">500+</div>
-              <div className="text-slate-400 font-medium">Team Members</div>
-            </StaggerItem>
-            <StaggerItem className="text-center">
-              <Globe2 className="w-10 h-10 mx-auto text-cyan-400 mb-4" />
-              <div className="text-4xl font-bold text-white mb-2">50+</div>
-              <div className="text-slate-400 font-medium">Countries Represented</div>
-            </StaggerItem>
-            {/* 
-            <StaggerItem className="text-center">
-              <Building2 className="w-10 h-10 mx-auto text-cyan-400 mb-4" />
-              <div className="text-4xl font-bold text-white mb-2">8</div>
-              <div className="text-slate-400 font-medium">Global Offices</div>
-            </StaggerItem>
-            */}
-            <StaggerItem className="text-center">
-              <Languages className="w-10 h-10 mx-auto text-cyan-400 mb-4" />
-              <div className="text-4xl font-bold text-white mb-2">30+</div>
-              <div className="text-slate-400 font-medium">Languages Supported</div>
-            </StaggerItem>
+            {about.workforceStats.map((stat, idx) => {
+              const Icon = workforceIcons[idx % workforceIcons.length];
+              return (
+                <StaggerItem key={idx} className="text-center">
+                  <Icon className="w-10 h-10 mx-auto text-cyan-400 mb-4" />
+                  <div className="text-4xl font-bold text-white mb-2">{stat.value}</div>
+                  <div className="text-slate-400 font-medium">{stat.label}</div>
+                </StaggerItem>
+              );
+            })}
           </StaggerContainer>
         </div>
       </section>
@@ -357,42 +365,26 @@ export default async function AboutPage() {
       <section className="py-20 md:py-28 container mx-auto px-4 border-b border-white/5 bg-slate-900/10">
         <FadeUp>
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight mb-6">Why Enterprises Choose Loopernode</h2>
+            <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight mb-6">{about.whyChooseTitle}</h2>
             <p className="text-xl text-slate-300 font-light">
-              Delivering secure, scalable, and highly accurate AI data services that drive tangible business value for Fortune 500 companies and cutting-edge research labs.
+              {about.whyChooseDescription}
             </p>
           </div>
         </FadeUp>
 
         <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <StaggerItem>
-            <div className="p-6 bg-white/5 rounded-xl border border-white/10 h-full">
-              <ShieldCheck className="w-8 h-8 text-indigo-400 mb-4" />
-              <h4 className="text-lg font-bold text-white mb-2">Uncompromising Data Security</h4>
-              <p className="text-sm text-slate-400">Strict access controls, SOC2-compliant facilities, and secure VPNs ensure your proprietary data never leaves safe environments.</p>
-            </div>
-          </StaggerItem>
-          <StaggerItem>
-            <div className="p-6 bg-white/5 rounded-xl border border-white/10 h-full">
-              <CheckCircle className="w-8 h-8 text-indigo-400 mb-4" />
-              <h4 className="text-lg font-bold text-white mb-2">Rigorous Quality Processes</h4>
-              <p className="text-sm text-slate-400">Multi-stage QA, consensus algorithms, and expert validation guarantee 99.9%+ accuracy across all data labeling tasks.</p>
-            </div>
-          </StaggerItem>
-          <StaggerItem>
-            <div className="p-6 bg-white/5 rounded-xl border border-white/10 h-full">
-              <Building2 className="w-8 h-8 text-indigo-400 mb-4" />
-              <h4 className="text-lg font-bold text-white mb-2">Deep Industry Expertise</h4>
-              <p className="text-sm text-slate-400">Subject matter experts serving Healthcare, Automotive, Finance, Retail, and autonomous systems with domain-specific knowledge.</p>
-            </div>
-          </StaggerItem>
-          <StaggerItem>
-            <div className="p-6 bg-white/5 rounded-xl border border-white/10 h-full">
-              <TrendingUp className="w-8 h-8 text-indigo-400 mb-4" />
-              <h4 className="text-lg font-bold text-white mb-2">Rapid Scalability</h4>
-              <p className="text-sm text-slate-400">Our global workforce structure allows us to seamlessly scale from pilot projects to millions of annotations without sacrificing quality.</p>
-            </div>
-          </StaggerItem>
+          {about.whyChooseCards.map((card, idx) => {
+            const Icon = whyChooseIcons[idx % whyChooseIcons.length];
+            return (
+              <StaggerItem key={idx}>
+                <div className="p-6 bg-white/5 rounded-xl border border-white/10 h-full">
+                  <Icon className="w-8 h-8 text-indigo-400 mb-4" />
+                  <h4 className="text-lg font-bold text-white mb-2">{card.title}</h4>
+                  <p className="text-sm text-slate-400">{card.description}</p>
+                </div>
+              </StaggerItem>
+            );
+          })}
         </StaggerContainer>
       </section>
 
@@ -400,13 +392,13 @@ export default async function AboutPage() {
       <section className="py-20 md:py-28 container mx-auto px-4 border-b border-white/5">
         <FadeUp>
           <SectionTitle
-            title="A Decade of"
-            highlightedWord="Innovation"
+            title={about.timelineTitle}
+            highlightedWord={about.timelineHighlightedWord}
             align="center"
           />
         </FadeUp>
         <div className="mt-20">
-          <Timeline events={milestones} />
+          <Timeline events={about.milestones} />
         </div>
       </section>
 
@@ -414,33 +406,24 @@ export default async function AboutPage() {
       <section className="py-20 md:py-28 container mx-auto px-4 border-b border-white/5">
         <FadeUp>
           <SectionTitle
-            title="Our Corporate"
-            highlightedWord="Culture"
+            title={about.cultureTitle}
+            highlightedWord={about.cultureHighlightedWord}
             align="center"
           />
         </FadeUp>
         <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16">
-          <StaggerItem>
-            <div className="p-8 rounded-3xl bg-gradient-to-br from-indigo-900/40 to-transparent border border-white/10 h-full">
-              <BrainCircuit className="w-10 h-10 text-indigo-400 mb-6" />
-              <h3 className="text-xl font-bold text-white tracking-tight leading-tight mb-4">Continuous Learning</h3>
-              <p className="text-slate-400 leading-relaxed">Stagnation is anathema in the AI sector. We actively sponsor advanced certifications, fund internal R&D incubators, and mandate dedicated time for our teams to explore bleeding-edge ML literature.</p>
-            </div>
-          </StaggerItem>
-          <StaggerItem>
-            <div className="p-8 rounded-3xl bg-gradient-to-br from-cyan-900/40 to-transparent border border-white/10 h-full">
-              <Users className="w-10 h-10 text-cyan-400 mb-6" />
-              <h3 className="text-xl font-bold text-white tracking-tight leading-tight mb-4">Diversity & Inclusion</h3>
-              <p className="text-slate-400 leading-relaxed">Equitable algorithms demand equitable origins. We systematically recruit across underrepresented demographics to dismantle echo chambers and build a workforce as varied as the data we process.</p>
-            </div>
-          </StaggerItem>
-          <StaggerItem>
-            <div className="p-8 rounded-3xl bg-gradient-to-br from-violet-900/40 to-transparent border border-white/10 h-full">
-              <Heart className="w-10 h-10 text-violet-400 mb-6" />
-              <h3 className="text-xl font-bold text-white tracking-tight leading-tight mb-4">Work-Life Harmony</h3>
-              <p className="text-slate-400 leading-relaxed">Burnout destroys innovation. We enforce mandatory downtime, champion asynchronous remote-first collaboration, and provide aggressive wellness subsidies to keep our top-tier talent performing optimally.</p>
-            </div>
-          </StaggerItem>
+          {about.cultureCards.map((card, idx) => {
+            const { Icon, gradient, iconColor } = cultureStyles[idx % cultureStyles.length];
+            return (
+              <StaggerItem key={idx}>
+                <div className={`p-8 rounded-3xl bg-gradient-to-br ${gradient} to-transparent border border-white/10 h-full`}>
+                  <Icon className={`w-10 h-10 ${iconColor} mb-6`} />
+                  <h3 className="text-xl font-bold text-white tracking-tight leading-tight mb-4">{card.title}</h3>
+                  <p className="text-slate-400 leading-relaxed">{card.description}</p>
+                </div>
+              </StaggerItem>
+            );
+          })}
         </StaggerContainer>
       </section>
 
@@ -449,62 +432,34 @@ export default async function AboutPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <FadeUp>
             <SectionTitle
-              title="Why Industry Leaders"
-              highlightedWord="Trust Us"
+              title={about.trustTitle}
+              highlightedWord={about.trustHighlightedWord}
               align="left"
             />
             <p className="text-lg text-slate-300 leading-relaxed max-w-2xl mt-6 mb-8">
-              We transcend the role of a traditional data vendor to become an integrated extension of your MLOps team. By combining bank-grade infrastructure with transparent, highly agile workflows, we de-risk the data pipeline for the world's most ambitious technology organizations.
+              {about.trustDescription}
             </p>
             <Link href="/contact" className="inline-flex items-center text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">
               Speak with a data expert <ArrowRight className="ml-2 w-5 h-5" />
             </Link>
           </FadeUp>
           <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <StaggerItem>
-              <div className="flex items-start gap-4">
-                <div className="p-3 rounded-xl bg-indigo-500/20 text-indigo-400 shrink-0">
-                  <Lock className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-white mb-2">Data Security & Confidentiality</h4>
-                  <p className="text-sm text-slate-400">Air-gapped annotation environments and legally binding non-disclosures to secure your core intellectual property.</p>
-                </div>
-              </div>
-            </StaggerItem>
-            <StaggerItem>
-              <div className="flex items-start gap-4">
-                <div className="p-3 rounded-xl bg-cyan-500/20 text-cyan-400 shrink-0">
-                  <TrendingUp className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-white mb-2">Proven Track Record</h4>
-                  <p className="text-sm text-slate-400">A flawless history of deploying over 100+ mission-critical enterprise datasets exactly on schedule.</p>
-                </div>
-              </div>
-            </StaggerItem>
-            <StaggerItem>
-              <div className="flex items-start gap-4">
-                <div className="p-3 rounded-xl bg-violet-500/20 text-violet-400 shrink-0">
-                  <Globe2 className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-white mb-2">Flexible Scaling</h4>
-                  <p className="text-sm text-slate-400">Instantly provision thousands of specialized annotators to absorb sudden spikes in data volume.</p>
-                </div>
-              </div>
-            </StaggerItem>
-            <StaggerItem>
-              <div className="flex items-start gap-4">
-                <div className="p-3 rounded-xl bg-indigo-500/20 text-indigo-400 shrink-0">
-                  <HeadphonesIcon className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-white mb-2">Dedicated Support</h4>
-                  <p className="text-sm text-slate-400">Direct integration with elite technical project managers who monitor KPIs and resolve edge-cases proactively.</p>
-                </div>
-              </div>
-            </StaggerItem>
+            {about.trustItems.map((item, idx) => {
+              const { Icon, bg } = trustStyles[idx % trustStyles.length];
+              return (
+                <StaggerItem key={idx}>
+                  <div className="flex items-start gap-4">
+                    <div className={`p-3 rounded-xl ${bg} shrink-0`}>
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-white mb-2">{item.title}</h4>
+                      <p className="text-sm text-slate-400">{item.description}</p>
+                    </div>
+                  </div>
+                </StaggerItem>
+              );
+            })}
           </StaggerContainer>
         </div>
       </section>
@@ -513,10 +468,10 @@ export default async function AboutPage() {
       <section className="py-20 md:py-28 container mx-auto px-4">
         <FadeIn>
           <CTABanner
-            headline="Partner with Loopernode"
-            description="Ready to build the next generation of intelligent systems? Let's discuss how our data solutions can accelerate your AI roadmap."
-            primaryCTA={{ label: 'Contact Sales', href: '/contact' }}
-            secondaryCTA={{ label: 'Explore Careers', href: '/careers' }}
+            headline={about.ctaHeadline}
+            description={about.ctaDescription}
+            primaryCTA={{ label: about.ctaPrimaryLabel, href: about.ctaPrimaryHref }}
+            secondaryCTA={{ label: about.ctaSecondaryLabel, href: about.ctaSecondaryHref }}
           />
         </FadeIn>
       </section>

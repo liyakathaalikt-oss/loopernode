@@ -87,8 +87,13 @@ export async function deleteTeamMember(id: string) {
 
 // --- GLOBAL CONTENT ---
 export async function getGlobalContent(key: string) {
-  const content = await prisma.globalContent.findUnique({ where: { key } });
-  return content ? JSON.parse(content.data) : {};
+  try {
+    const content = await prisma.globalContent.findUnique({ where: { key } });
+    return content ? JSON.parse(content.data) : {};
+  } catch (error) {
+    console.error(`Failed to load global content for key "${key}":`, error);
+    return {};
+  }
 }
 export async function saveGlobalContent(key: string, jsonData: any) {
   const session = await auth();
@@ -103,5 +108,7 @@ export async function saveGlobalContent(key: string, jsonData: any) {
   revalidatePath("/");
   revalidatePath("/about");
   revalidatePath("/contact");
+  revalidatePath("/admin/about");
+  revalidatePath("/admin/pages");
   return { success: true };
 }
