@@ -11,8 +11,10 @@ import {
 import { Hero } from '@/components/sections/hero';
 import { SectionTitle } from '@/components/sections/section-title';
 import { CTABanner } from '@/components/sections/cta-banner';
+import { ClientsSection } from '@/components/sections/clients-section';
 import { FadeUp, FadeIn, ScaleIn, StaggerContainer, StaggerItem } from '@/components/animations/motion-wrapper';
 import { ScrollBorderSection } from '@/components/ui/scroll-border-section';
+import { mergeClientsContent } from '@/lib/clients-content';
 import nextDynamic from 'next/dynamic';
 
 const FeatureCard = nextDynamic(() => import('@/components/sections/feature-card').then(mod => mod.FeatureCard));
@@ -85,8 +87,20 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  // Fetch from database
-  const dbTestimonials = await prisma.testimonial.findMany();
+  // Fetch from database with safe fallback to local content
+  let dbTestimonials: any[] = [];
+  let dbCaseStudies: any[] = [];
+  let dbFaqs: any[] = [];
+  try {
+    [dbTestimonials, dbCaseStudies, dbFaqs] = await Promise.all([
+      prisma.testimonial.findMany(),
+      prisma.caseStudy.findMany(),
+      prisma.faq.findMany({ orderBy: { order: 'asc' } }),
+    ]);
+  } catch (error) {
+    console.error('Failed to load homepage database records:', error);
+  }
+
   const activeTestimonials = dbTestimonials.length > 0 ? dbTestimonials.map(t => ({
     quote: t.content,
     author: t.clientName,
@@ -95,7 +109,6 @@ export default async function HomePage() {
     rating: 5,
   })) : testimonials;
 
-  const dbCaseStudies = await prisma.caseStudy.findMany();
   const activeCaseStudies = dbCaseStudies.length > 0 ? dbCaseStudies.map(cs => ({
     title: cs.title,
     client: cs.client,
@@ -104,7 +117,6 @@ export default async function HomePage() {
     slug: cs.slug,
   })) : caseStudies;
 
-  const dbFaqs = await prisma.faq.findMany({ orderBy: { order: 'asc' }});
   const activeFaqs = dbFaqs.length > 0 ? dbFaqs.map(f => ({
     question: f.question,
     answer: f.answer,
@@ -112,6 +124,8 @@ export default async function HomePage() {
 
   // Global Content overrides
   const homepageContent = await getGlobalContent('homepage');
+  const clientsRaw = await getGlobalContent('clients');
+  const clientsContent = mergeClientsContent(clientsRaw);
   const heroHeadline = homepageContent?.heroHeadline || "Enterprise AI Data Services";
   const heroHighlighted = homepageContent?.heroHighlighted || "Intelligent Systems";
   
@@ -424,6 +438,9 @@ export default async function HomePage() {
           <TestimonialCard testimonials={activeTestimonials} />
         </div>
       </section>
+
+      {/* SECTION 11.5: Our Clients */}
+      <ClientsSection content={clientsContent} />
 
       {/* SECTION 12: FAQ */}
       <section className="py-20 md:py-28 container mx-auto px-4 max-w-4xl border-b border-white/5">

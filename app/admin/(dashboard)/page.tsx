@@ -29,6 +29,11 @@ export default async function AdminDashboard() {
           <p className="text-slate-400">Edit Company Story, Mission, Vision, Values, and Timeline.</p>
         </a>
 
+        <a href="/admin/clients" className="p-6 glass rounded-xl border border-white/10 hover:border-primary-500/50 transition-all cursor-pointer group hover:-translate-y-1">
+          <h2 className="text-xl font-semibold mb-2 group-hover:text-primary-400 transition-colors">Our Clients</h2>
+          <p className="text-slate-400">Add and manage client logos and names displayed on the homepage.</p>
+        </a>
+
         <a href="/admin/media" className="p-6 glass rounded-xl border border-white/10 hover:border-primary-500/50 transition-all cursor-pointer group hover:-translate-y-1">
           <h2 className="text-xl font-semibold mb-2 group-hover:text-primary-400 transition-colors">Media Library</h2>
           <p className="text-slate-400">Upload and manage images via Vercel Blob.</p>

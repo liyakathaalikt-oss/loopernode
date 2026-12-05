@@ -36,6 +36,22 @@ export default async function PagesManager() {
           </Link>
         </div>
 
+        <div className="glass p-6 rounded-xl border border-white/10 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-semibold text-white">Homepage — Our Clients</h2>
+            <p className="text-sm text-slate-400 mt-1">
+              Manage client logos and client names shown below &ldquo;Trusted by Industry Leaders&rdquo;.
+            </p>
+          </div>
+          <Link
+            href="/admin/clients"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white font-medium rounded-lg transition-colors text-sm"
+          >
+            Open Clients Editor
+            <ArrowRight size={16} />
+          </Link>
+        </div>
+
         <GlobalContentForm title="Homepage Configuration" contentKey="homepage" initialData={homepage} />
         <GlobalContentForm title="Contact Information" contentKey="contact" initialData={contact} />
         <GlobalContentForm title="Global SEO Defaults" contentKey="seo" initialData={seo} />

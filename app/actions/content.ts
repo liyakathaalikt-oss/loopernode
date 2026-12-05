@@ -109,6 +109,7 @@ export async function saveGlobalContent(key: string, jsonData: any) {
   revalidatePath("/about");
   revalidatePath("/contact");
   revalidatePath("/admin/about");
+  revalidatePath("/admin/clients");
   revalidatePath("/admin/pages");
   return { success: true };
 }
