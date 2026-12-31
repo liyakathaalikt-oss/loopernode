@@ -4,11 +4,13 @@ import { Mail, MapPin, Phone, Clock, MessageSquare, Zap } from "lucide-react";
 
 import { ContactHeroWithModal } from "@/components/sections/contact-hero-with-modal";
 import { ContactForm } from "@/components/sections/contact-form";
+import { DiscoveryCallCard } from "@/components/sections/discovery-call-card";
 import { FAQAccordion } from "@/components/sections/faq-accordion";
 import { CTABanner } from "@/components/sections/cta-banner";
 import { SectionTitle } from "@/components/sections/section-title";
 import { FadeUp, StaggerContainer, StaggerItem } from "@/components/animations/motion-wrapper";
 import { generatePageMetadata } from "@/lib/metadata";
+import { getBookingEmail, getBookingUrl } from "@/lib/booking";
 import { contactFAQs } from "@/content/faqs";
 
 export const metadata: Metadata = generatePageMetadata({
@@ -30,7 +32,12 @@ const offices = [
 
 export const dynamic = "force-dynamic";
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const [bookingUrl, bookingEmail] = await Promise.all([
+    getBookingUrl(),
+    getBookingEmail(),
+  ]);
+
   return (
     <main className="flex-1 bg-dark-950">
       <ContactHeroWithModal />
@@ -51,9 +58,11 @@ export default function ContactPage() {
                   Global Presence, Local Expertise
                 </h2>
                 
-                <p className="text-slate-300 text-lg leading-relaxed max-w-2xl mb-12">
+                <p className="text-slate-300 text-lg leading-relaxed max-w-2xl mb-8">
                   Whether you are architecting a massive new data collection pipeline, seeking to audit your existing ground truth, or require immediate technical support, our global engineering team is standing by.
                 </p>
+
+                <DiscoveryCallCard bookingUrl={bookingUrl} bookingEmail={bookingEmail} />
               </FadeUp>
 
               <StaggerContainer className="space-y-6 mb-12">

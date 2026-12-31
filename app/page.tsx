@@ -12,6 +12,7 @@ import { Hero } from '@/components/sections/hero';
 import { SectionTitle } from '@/components/sections/section-title';
 import { CTABanner } from '@/components/sections/cta-banner';
 import { ClientsSection } from '@/components/sections/clients-section';
+import { SampleShowcase } from '@/components/sections/sample-showcase';
 import { FadeUp, FadeIn, ScaleIn, StaggerContainer, StaggerItem } from '@/components/animations/motion-wrapper';
 import { ScrollBorderSection } from '@/components/ui/scroll-border-section';
 import { mergeClientsContent } from '@/lib/clients-content';
@@ -245,6 +246,9 @@ export default async function HomePage() {
           </FadeUp>
         </div>
       </section>
+
+      {/* SECTION 4.5: Interactive Sample Deliverable Showcase */}
+      <SampleShowcase />
 
       {/* SECTION 5: AI Workflow */}
       <section className="py-20 md:py-28 container mx-auto px-4 border-b border-white/5">

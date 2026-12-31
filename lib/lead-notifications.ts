@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import prisma from "@/lib/prisma";
+import { getBookingEmail, getBookingUrl } from "@/lib/booking";
 
 export interface LeadSubmissionPayload {
   name: string;
@@ -52,10 +53,19 @@ export function sanitizeHtml(value: string): string {
     .replace(/'/g, "&#x27;");
 }
 
+function isDiscoveryCallLead(data: LeadSubmissionPayload): boolean {
+  const src = (data.source || "").toLowerCase();
+  return src.includes("discovery call");
+}
+
 function buildInternalEmailHtml(
   data: LeadSubmissionPayload,
   submittedAt: string
 ): string {
+  const isCall = isDiscoveryCallLead(data);
+  const heading = isCall
+    ? "New 15-Min Discovery Call Booking"
+    : "New Enterprise Lead";
   const row = (label: string, value: string) => `
     <tr>
       <td style="padding:12px 0;border-bottom:1px solid #eef0f3;">
@@ -83,7 +93,7 @@ function buildInternalEmailHtml(
         <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
           <tr>
             <td style="background:linear-gradient(135deg,#6366f1,#8b5cf6);padding:28px 36px;">
-              <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;">New Enterprise Lead</h1>
+              <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;">${heading}</h1>
               <p style="margin:6px 0 0;color:rgba(255,255,255,0.88);font-size:14px;">Captured via ${sanitizeHtml(data.source || "Website Form")}</p>
             </td>
           </tr>
@@ -119,9 +129,17 @@ function buildInternalEmailHtml(
 </html>`;
 }
 
-function buildClientConfirmationHtml(data: LeadSubmissionPayload): string {
+function buildClientConfirmationHtml(
+  data: LeadSubmissionPayload,
+  bookingUrl?: string
+): string {
   const firstName = sanitizeHtml(data.name.trim().split(/\s+/)[0] || "there");
   const service = sanitizeHtml(data.serviceRequired);
+  const bookingBlock = bookingUrl
+    ? `<p style="margin:0 0 18px;">
+         <a href="${sanitizeHtml(bookingUrl)}" style="display:inline-block;background:#4f46e5;color:#ffffff;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">Book a 15-Min Discovery Call</a>
+       </p>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -147,6 +165,7 @@ function buildClientConfirmationHtml(data: LeadSubmissionPayload): string {
               <p style="margin:0 0 14px;">
                 We have received your inquiry regarding <strong>${service}</strong>. A solutions specialist from our team is reviewing your requirements and will respond within <strong>24 business hours</strong>.
               </p>
+              ${bookingBlock}
               <p style="margin:0 0 18px;">
                 If you would like to share dataset guidelines, sample requirements, or an NDA right away, simply reply to this email.
               </p>
@@ -239,15 +258,24 @@ export async function sendLeadEmails(data: LeadSubmissionPayload): Promise<{
     timeZone: "Asia/Kolkata",
   });
 
+  const isCall = isDiscoveryCallLead(data);
+  const [bookingUrl, bookingEmail] = await Promise.all([
+    getBookingUrl(),
+    isCall ? getBookingEmail() : Promise.resolve(""),
+  ]);
+  const internalRecipient = isCall && bookingEmail ? bookingEmail : contactEmail;
+
   let internalSent = false;
   let clientAutoReplySent = false;
 
   try {
     await transporter.sendMail({
       from: `"Loopernode Leads" <${smtpUser}>`,
-      to: contactEmail,
+      to: internalRecipient,
       replyTo: data.email,
-      subject: `New Enterprise Lead: ${data.company ? `${data.company} - ` : ""}${data.serviceRequired}`,
+      subject: isCall
+        ? `New Discovery Call Booking: ${data.name}${data.company ? ` (${data.company})` : ""}`
+        : `New Enterprise Lead: ${data.company ? `${data.company} - ` : ""}${data.serviceRequired}`,
       html: buildInternalEmailHtml(data, submittedAt),
     });
     internalSent = true;
@@ -259,9 +287,11 @@ export async function sendLeadEmails(data: LeadSubmissionPayload): Promise<{
     await transporter.sendMail({
       from: `"Loopernode Team" <${smtpUser}>`,
       to: data.email,
-      replyTo: contactEmail,
-      subject: "We received your inquiry — Loopernode",
-      html: buildClientConfirmationHtml(data),
+      replyTo: internalRecipient,
+      subject: isCall
+        ? "Your 15-Min Discovery Call Request — Loopernode"
+        : "We received your inquiry — Loopernode",
+      html: buildClientConfirmationHtml(data, bookingUrl),
     });
     clientAutoReplySent = true;
   } catch (error) {
