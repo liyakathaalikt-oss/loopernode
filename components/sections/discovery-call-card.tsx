@@ -17,13 +17,18 @@ export function DiscoveryCallCard({
   return (
     <>
       <div className="backdrop-blur-xl bg-gradient-to-br from-indigo-500/10 to-cyan-500/10 border border-indigo-500/25 rounded-2xl p-6 mb-8">
-        <div className="flex items-center gap-3.5 mb-3">
+        <div className="flex items-start gap-3.5 mb-3">
           <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-300 shrink-0">
             <Calendar className="w-5 h-5" />
           </div>
-          <h3 className="text-base sm:text-lg font-bold text-slate-50 whitespace-nowrap">
-            Book a 30-Min Discovery Call
-          </h3>
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-slate-50 whitespace-nowrap">
+              Book a 30-Min Discovery Call
+            </h3>
+            <p className="text-xs sm:text-sm font-medium text-indigo-300 mt-0.5">
+              Arjun DS - Business Development &amp; Strategic Partnerships
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
