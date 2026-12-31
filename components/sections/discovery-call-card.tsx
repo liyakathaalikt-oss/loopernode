@@ -17,30 +17,31 @@ export function DiscoveryCallCard({
   return (
     <>
       <div className="backdrop-blur-xl bg-gradient-to-br from-indigo-500/10 to-cyan-500/10 border border-indigo-500/25 rounded-2xl p-6 mb-8">
+        <div className="flex items-center gap-3.5 mb-3">
+          <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-300 shrink-0">
+            <Calendar className="w-5 h-5" />
+          </div>
+          <h3 className="text-base sm:text-lg font-bold text-slate-50 whitespace-nowrap">
+            Book a 30-Min Discovery Call
+          </h3>
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-300 shrink-0 mt-0.5">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-slate-50">
-                Book a 30-Min Discovery Call
-              </h3>
-              <p className="text-sm text-slate-300 mt-1">
-                Schedule a live call on Calendly to discuss your dataset requirements, timeline, and a free sample pilot.
+          <div>
+            <p className="text-sm text-slate-300">
+              Schedule a live call on Calendly to discuss your dataset requirements, timeline, and a free sample pilot.
+            </p>
+            {bookingEmail && (
+              <p className="text-xs text-slate-400 mt-1.5">
+                Hosted by{' '}
+                <a
+                  href={`mailto:${bookingEmail}`}
+                  className="text-indigo-300 hover:text-indigo-200 underline-offset-2 hover:underline"
+                >
+                  {bookingEmail}
+                </a>
               </p>
-              {bookingEmail && (
-                <p className="text-xs text-slate-400 mt-1.5">
-                  Hosted by{' '}
-                  <a
-                    href={`mailto:${bookingEmail}`}
-                    className="text-indigo-300 hover:text-indigo-200 underline-offset-2 hover:underline"
-                  >
-                    {bookingEmail}
-                  </a>
-                </p>
-              )}
-            </div>
+            )}
           </div>
 
           {bookingUrl ? (
