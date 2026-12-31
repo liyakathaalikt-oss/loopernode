@@ -1,5 +1,7 @@
 import { getGlobalContent } from "@/app/actions/content";
 
+export const DEFAULT_BOOKING_URL =
+  "https://calendly.com/arjunds-loopernode/30min";
 export const DEFAULT_BOOKING_EMAIL = "arjunds@loopernode.in";
 
 export function sanitizeBookingUrl(url: unknown): string {
@@ -17,11 +19,13 @@ export async function getBookingUrl(): Promise<string> {
     const fromDb = sanitizeBookingUrl(contactContent?.bookingUrl);
     if (fromDb) return fromDb;
   } catch {
-    // Fallback to env if DB is unavailable
+    // Fallback to env/default if DB is unavailable
   }
 
-  return sanitizeBookingUrl(
-    process.env.BOOKING_URL || process.env.NEXT_PUBLIC_BOOKING_URL
+  return (
+    sanitizeBookingUrl(
+      process.env.BOOKING_URL || process.env.NEXT_PUBLIC_BOOKING_URL
+    ) || DEFAULT_BOOKING_URL
   );
 }
 

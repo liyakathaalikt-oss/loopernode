@@ -21,6 +21,8 @@ const leadSchema = z.object({
     .min(10, "Message must be at least 10 characters")
     .max(5000),
   source: z.string().max(200).optional().default("Website Form"),
+  preferredSlotIso: z.string().max(64).optional().default(""),
+  bookingTimezone: z.string().max(100).optional().default(""),
   honeypot: z.string().max(0).optional(),
 });
 

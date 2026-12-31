@@ -13,6 +13,8 @@ export interface LeadSubmissionPayload {
   estimatedVolume?: string;
   timeline?: string;
   source?: string;
+  preferredSlotIso?: string;
+  bookingTimezone?: string;
 }
 
 const rateLimitMap = new Map<string, { count: number; lastReset: number }>();
@@ -53,6 +55,43 @@ export function sanitizeHtml(value: string): string {
     .replace(/'/g, "&#x27;");
 }
 
+function formatIcsDateUtc(date: Date): string {
+  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+function buildCalendarInviteIcs(params: {
+  startIso: string;
+  clientName: string;
+  clientEmail: string;
+  organizerEmail: string;
+  serviceRequired: string;
+}): string | null {
+  const start = new Date(params.startIso);
+  if (Number.isNaN(start.getTime())) return null;
+
+  const end = new Date(start.getTime() + 30 * 60 * 1000);
+  const uid = `loopernode-${start.getTime()}@loopernode.in`;
+
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Loopernode//Discovery Call//EN",
+    "METHOD:REQUEST",
+    "BEGIN:VEVENT",
+    `UID:${uid}`,
+    `DTSTAMP:${formatIcsDateUtc(new Date())}`,
+    `DTSTART:${formatIcsDateUtc(start)}`,
+    `DTEND:${formatIcsDateUtc(end)}`,
+    `SUMMARY:Loopernode 30-Min Discovery Call (${params.serviceRequired})`,
+    `DESCRIPTION:Discovery call with ${params.clientName} (${params.clientEmail}) regarding ${params.serviceRequired}.`,
+    `ORGANIZER;CN=Arjun (Loopernode):mailto:${params.organizerEmail}`,
+    `ATTENDEE;CN=${params.clientName};RSVP=TRUE:mailto:${params.clientEmail}`,
+    `ATTENDEE;CN=Arjun (Loopernode);RSVP=TRUE:mailto:${params.organizerEmail}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+}
+
 function isDiscoveryCallLead(data: LeadSubmissionPayload): boolean {
   const src = (data.source || "").toLowerCase();
   return src.includes("discovery call");
@@ -64,7 +103,7 @@ function buildInternalEmailHtml(
 ): string {
   const isCall = isDiscoveryCallLead(data);
   const heading = isCall
-    ? "New 15-Min Discovery Call Booking"
+    ? "New 30-Min Discovery Call Booking"
     : "New Enterprise Lead";
   const row = (label: string, value: string) => `
     <tr>
@@ -135,9 +174,16 @@ function buildClientConfirmationHtml(
 ): string {
   const firstName = sanitizeHtml(data.name.trim().split(/\s+/)[0] || "there");
   const service = sanitizeHtml(data.serviceRequired);
+  const slotBlock =
+    isDiscoveryCallLead(data) && data.timeline
+      ? `<div style="margin:0 0 18px;padding:14px 16px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;color:#1e1b4b;font-size:14px;">
+           <strong>Requested Call Time:</strong> ${sanitizeHtml(data.timeline.replace(/^Call:\s*/i, ""))}<br/>
+           <span style="font-size:13px;color:#4338ca;">A calendar invite (.ics) is attached to this email.</span>
+         </div>`
+      : "";
   const bookingBlock = bookingUrl
     ? `<p style="margin:0 0 18px;">
-         <a href="${sanitizeHtml(bookingUrl)}" style="display:inline-block;background:#4f46e5;color:#ffffff;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">Book a 15-Min Discovery Call</a>
+         <a href="${sanitizeHtml(bookingUrl)}" style="display:inline-block;background:#4f46e5;color:#ffffff;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">Book a 30-Min Call on Calendly</a>
        </p>`
     : "";
 
@@ -165,6 +211,7 @@ function buildClientConfirmationHtml(
               <p style="margin:0 0 14px;">
                 We have received your inquiry regarding <strong>${service}</strong>. A solutions specialist from our team is reviewing your requirements and will respond within <strong>24 business hours</strong>.
               </p>
+              ${slotBlock}
               ${bookingBlock}
               <p style="margin:0 0 18px;">
                 If you would like to share dataset guidelines, sample requirements, or an NDA right away, simply reply to this email.
@@ -265,6 +312,27 @@ export async function sendLeadEmails(data: LeadSubmissionPayload): Promise<{
   ]);
   const internalRecipient = isCall && bookingEmail ? bookingEmail : contactEmail;
 
+  const icsContent =
+    isCall && data.preferredSlotIso
+      ? buildCalendarInviteIcs({
+          startIso: data.preferredSlotIso,
+          clientName: data.name,
+          clientEmail: data.email,
+          organizerEmail: internalRecipient,
+          serviceRequired: data.serviceRequired,
+        })
+      : null;
+
+  const calendarAttachment = icsContent
+    ? [
+        {
+          filename: "loopernode-discovery-call.ics",
+          content: icsContent,
+          contentType: "text/calendar; method=REQUEST; charset=UTF-8",
+        },
+      ]
+    : undefined;
+
   let internalSent = false;
   let clientAutoReplySent = false;
 
@@ -277,6 +345,7 @@ export async function sendLeadEmails(data: LeadSubmissionPayload): Promise<{
         ? `New Discovery Call Booking: ${data.name}${data.company ? ` (${data.company})` : ""}`
         : `New Enterprise Lead: ${data.company ? `${data.company} - ` : ""}${data.serviceRequired}`,
       html: buildInternalEmailHtml(data, submittedAt),
+      attachments: calendarAttachment,
     });
     internalSent = true;
   } catch (error) {
@@ -289,9 +358,10 @@ export async function sendLeadEmails(data: LeadSubmissionPayload): Promise<{
       to: data.email,
       replyTo: internalRecipient,
       subject: isCall
-        ? "Your 15-Min Discovery Call Request — Loopernode"
+        ? "Your 30-Min Discovery Call Request — Loopernode"
         : "We received your inquiry — Loopernode",
       html: buildClientConfirmationHtml(data, bookingUrl),
+      attachments: calendarAttachment,
     });
     clientAutoReplySent = true;
   } catch (error) {

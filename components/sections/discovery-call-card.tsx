@@ -2,11 +2,11 @@
 
 import React, { useState } from 'react';
 import { Calendar, ArrowUpRight } from 'lucide-react';
-import { PilotRequestModal } from '@/components/ui/pilot-request-modal';
+import { DiscoveryCallModal } from '@/components/ui/discovery-call-modal';
 import { trackCtaClick } from '@/lib/analytics';
 
 export function DiscoveryCallCard({
-  bookingUrl,
+  bookingUrl = 'https://calendly.com/arjunds-loopernode/30min',
   bookingEmail = 'arjunds@loopernode.in',
 }: {
   bookingUrl?: string;
@@ -24,14 +24,14 @@ export function DiscoveryCallCard({
             </div>
             <div>
               <h3 className="text-lg font-bold text-slate-50">
-                Book a 15-Min Discovery Call
+                Book a 30-Min Discovery Call
               </h3>
               <p className="text-sm text-slate-300 mt-1">
-                Discuss your dataset requirements, timeline, and a free sample pilot directly with our solutions team.
+                Schedule a live call on Calendly to discuss your dataset requirements, timeline, and a free sample pilot.
               </p>
-              {!bookingUrl && bookingEmail && (
+              {bookingEmail && (
                 <p className="text-xs text-slate-400 mt-1.5">
-                  Booking requests go directly to{' '}
+                  Hosted by{' '}
                   <a
                     href={`mailto:${bookingEmail}`}
                     className="text-indigo-300 hover:text-indigo-200 underline-offset-2 hover:underline"
@@ -49,37 +49,32 @@ export function DiscoveryCallCard({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() =>
-                trackCtaClick('Book 15-Min Call', 'contact_discovery_card', bookingUrl)
+                trackCtaClick('Book 30-Min Call', 'contact_discovery_card', bookingUrl)
               }
               className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
             >
-              Book Time Slot
+              Book on Calendly
               <ArrowUpRight className="w-4 h-4" />
             </a>
           ) : (
             <button
               type="button"
               onClick={() => {
-                trackCtaClick('Book 15-Min Call', 'contact_discovery_card', 'modal');
+                trackCtaClick('Book 30-Min Call', 'contact_discovery_card', 'calendar_modal');
                 setIsOpen(true);
               }}
               className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
             >
-              Schedule Call
+              Open Calendar
             </button>
           )}
         </div>
       </div>
 
-      <PilotRequestModal
+      <DiscoveryCallModal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        title="Schedule a 15-Min Discovery Call"
-        subtitle="Share your preferred date, timezone & project scope—our team will send your calendar invite shortly."
-        defaultService="AI Consultancy"
-        defaultSource="Discovery Call Booking (/contact)"
-        submitLabel="Request Call Invite"
-        mode="contact"
+        bookingEmail={bookingEmail}
       />
     </>
   );
