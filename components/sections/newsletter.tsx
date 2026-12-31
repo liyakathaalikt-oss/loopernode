@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { trackNewsletterSignup } from '@/lib/analytics';
 
 export interface NewsletterProps {
   variant?: 'inline' | 'card';
@@ -35,6 +36,10 @@ export function Newsletter({ variant = 'card', className }: NewsletterProps) {
       if (!response.ok) {
         throw new Error(data.error || 'Subscription failed');
       }
+
+      trackNewsletterSignup(
+        typeof window !== 'undefined' ? window.location.pathname : 'newsletter'
+      );
 
       setStatus('success');
       setMessage('Thank you for subscribing!');

@@ -7,6 +7,7 @@ import * as z from 'zod';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import { trackLeadConversion } from '@/lib/analytics';
 
 const contactSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -23,7 +24,23 @@ const contactSchema = z.object({
 
 type ContactFormValues = z.infer<typeof contactSchema>;
 
-export function ContactForm({ className, onSuccess }: { className?: string; onSuccess?: () => void }) {
+export interface ContactFormProps {
+  className?: string;
+  onSuccess?: () => void;
+  defaultService?: string;
+  defaultSource?: string;
+  submitLabel?: string;
+  mode?: 'contact' | 'pilot';
+}
+
+export function ContactForm({
+  className,
+  onSuccess,
+  defaultService = '',
+  defaultSource,
+  submitLabel = 'Send Message',
+  mode = 'contact',
+}: ContactFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -35,6 +52,10 @@ export function ContactForm({ className, onSuccess }: { className?: string; onSu
     formState: { errors },
   } = useForm<ContactFormValues>({
     resolver: zodResolver(contactSchema),
+    defaultValues: {
+      serviceRequired: defaultService,
+      source: defaultSource,
+    },
   });
 
   const onSubmit = async (data: ContactFormValues) => {
@@ -42,10 +63,22 @@ export function ContactForm({ className, onSuccess }: { className?: string; onSu
     setErrorMessage(null);
 
     try {
+      const resolvedSource =
+        data.source ||
+        defaultSource ||
+        (typeof window !== 'undefined'
+          ? `Website (${window.location.pathname})`
+          : 'Website Form');
+
+      const payload = {
+        ...data,
+        source: resolvedSource,
+      };
+
       const response = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();
@@ -54,8 +87,14 @@ export function ContactForm({ className, onSuccess }: { className?: string; onSu
         throw new Error(result.error || 'Something went wrong. Please try again.');
       }
 
+      trackLeadConversion({
+        service: data.serviceRequired,
+        source: resolvedSource,
+        mode,
+      });
+
       setIsSuccess(true);
-      reset();
+      reset({ serviceRequired: defaultService, source: defaultSource });
 
       if (onSuccess) {
         // Give a slight delay before triggering the callback so the user can see the success state
@@ -185,9 +224,11 @@ export function ContactForm({ className, onSuccess }: { className?: string; onSu
                   )}
                 >
                   <option value="">Select a service...</option>
+                  <option value="Free Pilot / Sample Dataset">Free Pilot / Sample Dataset</option>
                   <option value="Data Collection">Data Collection</option>
                   <option value="Data Labeling">Data Labeling</option>
                   <option value="Data Processing">Data Processing</option>
+                  <option value="OTS & Custom Egocentric Video">OTS &amp; Custom Egocentric Video</option>
                   <option value="AI Consultancy">AI Consultancy</option>
                   <option value="Other">Other</option>
                 </select>
@@ -272,7 +313,7 @@ export function ContactForm({ className, onSuccess }: { className?: string; onSu
                   Sending...
                 </>
               ) : (
-                'Send Message'
+                submitLabel
               )}
             </button>
           </motion.form>

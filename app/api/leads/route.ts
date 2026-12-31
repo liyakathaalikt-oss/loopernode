@@ -1,104 +1,77 @@
-import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
-import nodemailer from 'nodemailer';
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  getClientIp,
+  isRateLimited,
+  saveLeadToDatabase,
+  sendLeadEmails,
+} from "@/lib/lead-notifications";
 
-export async function POST(request: Request) {
+const leadSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters").max(100),
+  email: z.string().email("Please enter a valid email address").max(254),
+  company: z.string().max(200).optional().default(""),
+  phone: z.string().max(30).optional().default(""),
+  country: z.string().max(100).optional().default(""),
+  serviceRequired: z.string().min(1, "Please select a service").max(100),
+  estimatedVolume: z.string().max(100).optional().default(""),
+  timeline: z.string().max(100).optional().default(""),
+  projectDesc: z
+    .string()
+    .min(10, "Message must be at least 10 characters")
+    .max(5000),
+  source: z.string().max(200).optional().default("Website Form"),
+  honeypot: z.string().max(0).optional(),
+});
+
+export const dynamic = "force-dynamic";
+
+export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    
-    // Extract fields
-    const { 
-      name, 
-      company, 
-      email, 
-      country, 
-      phone, 
-      serviceRequired, 
-      projectDesc, 
-      estimatedVolume, 
-      timeline,
-      source 
-    } = body;
-
-    // Basic validation
-    if (!name || !email || !serviceRequired) {
+    const ip = getClientIp(request.headers);
+    if (isRateLimited(ip)) {
       return NextResponse.json(
-        { error: 'Name, email, and service requirement are required fields.' },
-        { status: 400 }
+        { error: "Too many requests. Please try again later." },
+        { status: 429 }
       );
     }
 
-    // 1. Save Lead to Database
-    const lead = await prisma.lead.create({
-      data: {
-        name,
-        company,
-        email,
-        country,
-        phone,
-        serviceRequired,
-        projectDesc,
-        estimatedVolume,
-        timeline,
-        source: source || 'Website Form',
-        status: 'NEW',
-      },
-    });
+    const body = await request.json();
+    const parsed = leadSchema.safeParse(body);
 
-    // 2. Send Email Notification
-    // Configure your SMTP credentials in .env
-    // SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
-    if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT) || 587,
-        secure: Number(process.env.SMTP_PORT) === 465,
-        auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS,
-        },
-      });
-
-      const mailOptions = {
-        from: `"Loopernode Leads" <${process.env.SMTP_USER}>`,
-        to: 'info@loopernode.in',
-        subject: `New Enterprise Lead: ${company ? company + ' - ' : ''}${serviceRequired}`,
-        html: `
-          <h2>New Lead Captured via ${source || 'Website'}</h2>
-          <table border="1" cellpadding="10" style="border-collapse: collapse; width: 100%; max-width: 600px;">
-            <tr><th align="left" width="30%">Name</th><td>${name}</td></tr>
-            <tr><th align="left">Company</th><td>${company || 'N/A'}</td></tr>
-            <tr><th align="left">Email</th><td>${email}</td></tr>
-            <tr><th align="left">Phone</th><td>${phone || 'N/A'}</td></tr>
-            <tr><th align="left">Country</th><td>${country || 'N/A'}</td></tr>
-            <tr><th align="left">Service</th><td><strong>${serviceRequired}</strong></td></tr>
-            <tr><th align="left">Volume</th><td>${estimatedVolume || 'N/A'}</td></tr>
-            <tr><th align="left">Timeline</th><td>${timeline || 'N/A'}</td></tr>
-          </table>
-          <h3>Project Description</h3>
-          <p>${projectDesc || 'No description provided.'}</p>
-          <br/>
-          <p><em>View this lead in your <a href="https://loopernode.in/admin/leads">Admin Dashboard</a>.</em></p>
-        `,
-      };
-
-      try {
-        await transporter.sendMail(mailOptions);
-        console.log('Lead notification email sent to info@loopernode.in');
-      } catch (emailError) {
-        console.error('Failed to send lead email:', emailError);
-        // We don't throw here because the lead was successfully saved to the DB.
-      }
-    } else {
-      console.warn('SMTP credentials not found in .env. Lead saved to DB, but email was not sent.');
+    if (!parsed.success) {
+      const firstError =
+        parsed.error.issues[0]?.message ??
+        "Name, email, and service requirement are required fields.";
+      return NextResponse.json({ error: firstError }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, leadId: lead.id }, { status: 201 });
+    if (parsed.data.honeypot) {
+      return NextResponse.json({ success: true }, { status: 201 });
+    }
 
-  } catch (error) {
-    console.error('Error processing lead:', error);
+    const leadId = await saveLeadToDatabase(parsed.data);
+    const emailResult = await sendLeadEmails(parsed.data);
+
+    if (!leadId && !emailResult.internalSent) {
+      return NextResponse.json(
+        { error: "Unable to record your inquiry right now. Please email info@loopernode.in." },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json(
-      { error: 'Internal server error while processing lead.' },
+      {
+        success: true,
+        leadId,
+        autoReplySent: emailResult.clientAutoReplySent,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("[Leads API] Error processing lead:", error);
+    return NextResponse.json(
+      { error: "Internal server error while processing lead." },
       { status: 500 }
     );
   }
