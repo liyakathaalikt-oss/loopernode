@@ -63,7 +63,7 @@ export async function GET() {
     '- Contact: info@loopernode.in',
     '- Discovery Call: https://calendly.com/arjunds-loopernode/30min',
     '- Accuracy SLA: Up to 99.7%–99.9% via multi-pass human consensus QA',
-    '- Compliance: SOC 2 Type II, GDPR, HIPAA, ISO-aligned clean rooms',
+    '- Data Security: NDA-backed workflows, strict access controls, and PII anonymization',
     '- Global Footprint: 50+ countries, 30+ languages supported',
     '',
     '## 1. AI Data Collection Services',

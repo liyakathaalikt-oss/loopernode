@@ -451,7 +451,7 @@ export default async function HomePage() {
       <div className="container mx-auto px-4 max-w-4xl">
         <AEOBlock
           question="What AI data collection, annotation, and transcription services does Loopernode provide globally?"
-          answer="Loopernode is a global AI training data provider serving machine learning teams across the US, UK, Europe, Middle East, and APAC. We deliver custom 4K egocentric video and multimodal data collection, 2D/3D LiDAR and computer vision annotation, RLHF human alignment, and verbatim multilingual audio and speech transcription across 30+ languages with up to 99.7% QA accuracy under SOC 2, GDPR, and HIPAA compliance."
+          answer="Loopernode is a global AI training data provider serving machine learning teams across the US, UK, Europe, Middle East, and APAC. We deliver custom 4K egocentric video and multimodal data collection, 2D/3D LiDAR and computer vision annotation, RLHF human alignment, and verbatim multilingual audio and speech transcription across 30+ languages with up to 99.7% QA accuracy."
         />
       </div>
 

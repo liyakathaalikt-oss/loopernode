@@ -23,7 +23,7 @@ export async function GET() {
 ## Global Coverage & Compliance
 
 - **Regions Served:** United States, United Kingdom, Germany, France, Netherlands, Spain, Italy, Canada, Australia, Singapore, UAE, Japan, and India.
-- **Compliance & Security:** SOC 2 Type II, GDPR, and HIPAA-aligned workflows with NDA-backed clean-room environments and automated PII redaction.
+- **Data Security:** NDA-backed workflows, strict access controls, and automated PII redaction.
 - **Languages Supported:** 30+ global languages with native linguists and domain SMEs.
 - **Onboarding & Pilots:** Free 100-sample pilot batches; standard pipeline launch within 48 hours.
 
