@@ -7,13 +7,6 @@ import { routing } from './i18n/routing';
 const intlMiddleware = createIntlMiddleware(routing);
 
 export async function proxy(request: NextRequest) {
-  const ua = request.headers.get('user-agent') || '';
-  const blocked = ['GPTBot', 'CCBot'];
-  
-  if (blocked.some(bot => ua.includes(bot))) {
-    return new NextResponse('Access Denied', { status: 403 });
-  }
-
   // --- Auth logic for /admin routes ---
   if (request.nextUrl.pathname.startsWith('/admin')) {
     const session = await auth();
@@ -43,6 +36,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|css|js|woff|woff2)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|llms.txt|llms-full.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|css|js|woff|woff2)$).*)',
   ],
 };

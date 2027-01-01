@@ -27,11 +27,11 @@ const plusJakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL("https://loopernode.in"),
   title: {
-    default: "Loopernode — Enterprise AI Data Services",
+    default: "Loopernode — Global AI Data Collection, Annotation & Transcription Services",
     template: "%s | Loopernode",
   },
   description:
-    "The official website of Loopernode. We provide enterprise-grade AI data services including data collection, annotation, labeling, and processing for machine learning teams worldwide.",
+    "Loopernode is a global AI data services provider delivering enterprise AI data collection, image/video/3D LiDAR annotation, multilingual speech transcription, and RLHF training datasets worldwide.",
   keywords: generateKeywords('home'),
   authors: [{ name: "Loopernode" }],
   creator: "Loopernode",
@@ -84,7 +84,7 @@ export const metadata: Metadata = {
 
 
 
-import { generateOrganizationSchema, generateLocalBusinessSchema } from "@/lib/schema";
+import { generateOrganizationSchema, generateWebSiteSchema } from "@/lib/schema";
 
 import { ConditionalLayout } from "@/components/layout/conditional-layout";
 import { SmoothScrollProvider } from "@/components/ui/smooth-scroll-provider";
@@ -95,7 +95,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const orgSchema = generateOrganizationSchema();
-  const localBusinessSchema = generateLocalBusinessSchema();
+  const websiteSchema = generateWebSiteSchema();
 
   return (
     <html
@@ -112,7 +112,7 @@ export default function RootLayout({
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
       </head>
       <body className="min-h-screen flex flex-col bg-dark-950 text-slate-50 font-sans antialiased">

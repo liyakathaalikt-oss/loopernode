@@ -6,27 +6,63 @@ export function generateOrganizationSchema() {
     "alternateName": "Loopernode AI Data Services",
     "url": "https://loopernode.in",
     "logo": "https://loopernode.in/images/logo-new.png",
-    "description": "The official website of Loopernode. An enterprise AI data services company providing global data collection, data labeling, and data processing for machine learning and generative AI models.",
+    "description": "Global enterprise AI data services provider specializing in AI data collection, computer vision and 3D LiDAR annotation, multilingual audio and speech transcription, RLHF human alignment, and machine learning dataset processing across North America, Europe, UK, Middle East, and APAC.",
     "knowsAbout": [
       "Artificial Intelligence",
-      "Machine Learning",
-      "Data Collection",
+      "Machine Learning Training Data",
+      "AI Data Collection",
+      "Data Annotation",
       "Data Labeling",
+      "Audio Transcription",
+      "Speech Transcription",
+      "Multilingual Transcription",
+      "Computer Vision Annotation",
+      "3D LiDAR Point Cloud Annotation",
+      "Egocentric Video Data Collection",
       "Data Processing",
       "Generative AI",
       "RLHF"
     ],
-    "areaServed": "Worldwide",
+    "areaServed": [
+      "Worldwide",
+      "United States",
+      "United Kingdom",
+      "Germany",
+      "France",
+      "Netherlands",
+      "Canada",
+      "Australia",
+      "Singapore",
+      "United Arab Emirates",
+      "Japan",
+      "India"
+    ],
     "sameAs": [
       "https://www.linkedin.com/company/loopernode-technologies-llp/",
-      "https://www.facebook.com/profile.php?id=61593403880383"
+      "https://twitter.com/loopernode",
+      "https://instagram.com/loopernode",
+      "https://www.facebook.com/profile.php?id=61593403880383",
+      "https://youtube.com/@loopernode"
     ],
     "contactPoint": {
       "@type": "ContactPoint",
       "telephone": "+91-7975265394",
-      "contactType": "customer service",
-      "availableLanguage": ["English"]
+      "email": "info@loopernode.in",
+      "contactType": "sales",
+      "areaServed": "Worldwide",
+      "availableLanguage": ["English", "German", "French", "Spanish", "Italian", "Dutch"]
     }
+  };
+}
+
+export function generateWebSiteSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Loopernode",
+    "alternateName": "Loopernode AI Data Services",
+    "url": "https://loopernode.in",
+    "inLanguage": ["en", "de", "fr", "it", "es", "nl"]
   };
 }
 

@@ -13,6 +13,7 @@ import { SectionTitle } from '@/components/sections/section-title';
 import { CTABanner } from '@/components/sections/cta-banner';
 import { ClientsSection } from '@/components/sections/clients-section';
 import { SampleShowcase } from '@/components/sections/sample-showcase';
+import { AEOBlock } from '@/components/sections/aeo-block';
 import { FadeUp, FadeIn, ScaleIn, StaggerContainer, StaggerItem } from '@/components/animations/motion-wrapper';
 import { ScrollBorderSection } from '@/components/ui/scroll-border-section';
 import { mergeClientsContent } from '@/lib/clients-content';
@@ -80,8 +81,8 @@ export const dynamic = "force-dynamic";
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Loopernode | Enterprise AI Data Services & Annotation",
-  description: "Loopernode delivers premium AI data services, including data collection, data labeling, and data processing for global enterprise machine learning teams.",
+  title: "Loopernode | Global AI Data Collection, Annotation & Transcription Services",
+  description: "Global AI data partner for enterprise machine learning teams in the US, UK, Europe, and APAC. Custom AI data collection, image/video/3D LiDAR annotation, multilingual speech transcription, and RLHF datasets.",
   alternates: {
     canonical: '/',
   }
@@ -445,6 +446,14 @@ export default async function HomePage() {
 
       {/* SECTION 11.5: Our Clients */}
       <ClientsSection content={clientsContent} />
+
+      {/* SECTION 11.8: Answer Engine Optimization Summary */}
+      <div className="container mx-auto px-4 max-w-4xl">
+        <AEOBlock
+          question="What AI data collection, annotation, and transcription services does Loopernode provide globally?"
+          answer="Loopernode is a global AI training data provider serving machine learning teams across the US, UK, Europe, Middle East, and APAC. We deliver custom 4K egocentric video and multimodal data collection, 2D/3D LiDAR and computer vision annotation, RLHF human alignment, and verbatim multilingual audio and speech transcription across 30+ languages with up to 99.7% QA accuracy under SOC 2, GDPR, and HIPAA compliance."
+        />
+      </div>
 
       {/* SECTION 12: FAQ */}
       <section className="py-20 md:py-28 container mx-auto px-4 max-w-4xl border-b border-white/5">

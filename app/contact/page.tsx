@@ -10,6 +10,7 @@ import { CTABanner } from "@/components/sections/cta-banner";
 import { SectionTitle } from "@/components/sections/section-title";
 import { FadeUp, StaggerContainer, StaggerItem } from "@/components/animations/motion-wrapper";
 import { generatePageMetadata } from "@/lib/metadata";
+import { generateLocalBusinessSchema } from "@/lib/schema";
 import { getBookingEmail, getBookingUrl } from "@/lib/booking";
 import { contactFAQs } from "@/content/faqs";
 
@@ -37,9 +38,14 @@ export default async function ContactPage() {
     getBookingUrl(),
     getBookingEmail(),
   ]);
+  const localBusinessSchema = generateLocalBusinessSchema();
 
   return (
     <main className="flex-1 bg-dark-950">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+      />
       <ContactHeroWithModal />
 
       <section className="py-20 md:py-28 relative z-10">

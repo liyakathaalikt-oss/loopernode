@@ -28,6 +28,14 @@ export const homeFAQs = [
     answer: "For standard modalities, we can execute onboarding and initiate data pipelines within 48 hours. Highly specialized projects requiring bespoke tooling configurations or the recruitment of certified medical/legal experts typically require a 1-to-2 week ramp period."
   },
   {
+    question: "Does Loopernode provide multilingual audio and speech transcription globally?",
+    answer: "Yes. We provide verbatim audio and speech transcription, speaker diarization, time-coding, and phonetic annotation across 30+ languages and regional accents for ASR, voice assistants, and conversational AI models, targeting under 1.5% word error rate (WER)."
+  },
+  {
+    question: "Which countries and regions does Loopernode serve?",
+    answer: "Loopernode works directly with enterprise AI teams and research laboratories worldwide—including the United States, United Kingdom, Germany, France, Netherlands, Canada, Australia, Singapore, UAE, and Japan—supporting US, European, and APAC time zones."
+  },
+  {
     question: "What industries do you serve?",
     answer: "Our clientele includes Fortune 500 leaders and Tier-1 research labs across autonomous mobility, clinical healthcare, precision agriculture, algorithmic finance, and elite AI organizations training next-generation foundational language and multimodal models."
   }
